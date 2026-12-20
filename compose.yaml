@@ -1,0 +1,54 @@
+services:
+  seaweedfs-cold:
+    image: haotran1205/medallion-seaweedfs:1.0
+    container_name: seaweedfs-cold
+    ports:
+      - "8333:8333"
+      - "8888:8888"
+      - "9333:9333"
+    command: >
+      server
+      -dir=/data
+      -ip.bind=0.0.0.0
+      -filer
+      -s3
+      -s3.port=8333
+      -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - ./storage/cold_s3_node:/data
+
+  seaweedfs-init:
+    image: haotran1205/medallion-seaweedfs:1.0
+    container_name: seaweedfs-init
+    depends_on:
+      - seaweedfs-cold
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until echo "s3.bucket.list" | weed shell -master=seaweedfs-cold:9333 -filer=seaweedfs-cold:8888 2>/dev/null | grep -q "clickhouse-cold"; do
+          echo "Waiting for SeaweedFS and creating bucket clickhouse-cold..."
+          echo "s3.bucket.create -name clickhouse-cold" | weed shell -master=seaweedfs-cold:9333 -filer=seaweedfs-cold:8888 || true
+          sleep 2
+        done
+        echo "Bucket clickhouse-cold is ready."
+
+  clickhouse-onprem:
+    image: haotran1205/medallion-clickhouse:1.0
+    container_name: clickhouse-onprem
+    depends_on:
+      seaweedfs-init:
+        condition: service_completed_successfully
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      CLICKHOUSE_USER: admin
+      CLICKHOUSE_PASSWORD: admin123
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - ./storage/hot_nvme:/var/lib/clickhouse/disks/hot
+      - ./storage/warm_ssd:/var/lib/clickhouse/disks/warm
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144

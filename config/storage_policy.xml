@@ -1,0 +1,37 @@
+<clickhouse>
+    <storage_configuration>
+        <disks>
+            <hot_disk>
+                <type>local</type>
+                <path>/var/lib/clickhouse/disks/hot/</path>
+            </hot_disk>
+            <warm_disk>
+                <type>local</type>
+                <path>/var/lib/clickhouse/disks/warm/</path>
+            </warm_disk>
+            <cold_s3_disk>
+                <type>s3</type>
+                <endpoint>http://seaweedfs-cold:8333/clickhouse-cold/data/</endpoint>
+                <access_key_id>coldadmin</access_key_id>
+                <secret_access_key>coldadmin123</secret_access_key>
+                <metadata_path>/var/lib/clickhouse/disks/cold_s3/</metadata_path>
+            </cold_s3_disk>
+        </disks>
+        <policies>
+            <hot_warm_cold>
+                <volumes>
+                    <hot>
+                        <disk>hot_disk</disk>
+                    </hot>
+                    <warm>
+                        <disk>warm_disk</disk>
+                    </warm>
+                    <cold>
+                        <disk>cold_s3_disk</disk>
+                    </cold>
+                </volumes>
+                <move_factor>0.1</move_factor>
+            </hot_warm_cold>
+        </policies>
+    </storage_configuration>
+</clickhouse>
