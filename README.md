@@ -15,5 +15,5 @@ Dự án triển khai mô hình **Kiến trúc Medallion (Bronze → Silver → 
 
 ```bash
 git clone https://github.com/TrHao-MH/Medallion-Architecture-Hot-Warm-Cold-Storage-Tiering.git
-cd TEN_REPO
+cd Medallion-Architecture-Hot-Warm-Cold-Storage-Tiering
 docker compose up -d
